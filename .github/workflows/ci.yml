@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    runs-on: macos-latest # Apple Silicon: IOAVService needs arm64 + cgo
+    runs-on: macos-26 # Apple Silicon: IOAVService needs arm64 + cgo
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
