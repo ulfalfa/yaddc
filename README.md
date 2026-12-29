@@ -17,7 +17,7 @@ Requires Go and the Xcode command line tools (cgo). CI runs vet, gofmt, tests an
 
 ## Releases
 
-Versions follow [Semantic Versioning](https://semver.org) and are derived by [git-cliff](https://git-cliff.org) from [Conventional Commits](https://www.conventionalcommits.org) (`feat:` bumps minor, `fix:` bumps patch). To release, run the **release** workflow on `main` (Actions tab, or `gh workflow run release.yml`). It computes the next version, runs the tests, builds the binary, tags the commit and publishes a GitHub release with notes. It fails if there is nothing to release. Preview locally with `git cliff --bumped-version`. `yaddc --version` prints the release version (`dev` for local builds).
+Versions follow [Semantic Versioning](https://semver.org) and are derived by [git-cliff](https://git-cliff.org) from [Conventional Commits](https://www.conventionalcommits.org) (`feat:` bumps minor, `fix:` bumps patch). To release, run the **release** workflow on `main` (Actions tab, or `gh workflow run release.yml`). It computes the next version, runs the tests, builds the binary, commits the updated `CHANGELOG.md` directly to `main`, tags that commit and publishes a GitHub release with notes. It fails if there is nothing to release. Preview locally with `git cliff --bumped-version`. `yaddc --version` prints the release version (`dev` for local builds).
 
 ## Usage
 

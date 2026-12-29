@@ -1,5 +1,6 @@
 # git-cliff config: Conventional Commits -> release notes and next version
 [changelog]
+header = "# Changelog\n\n"
 body = """
 {% if version %}## {{ version }} - {{ timestamp | date(format="%Y-%m-%d") }}{% else %}## Unreleased{% endif %}
 {% for group, commits in commits | group_by(attribute="group") %}
@@ -7,6 +8,7 @@ body = """
 {% for commit in commits %}
 - {{ commit.message | split(pat="\n") | first | upper_first }}{% endfor %}
 {% endfor %}
+
 """
 trim = true
 

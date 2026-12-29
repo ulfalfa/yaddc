@@ -1,7 +1,8 @@
 name: release
 
 # Manual trigger: git-cliff derives the next version from Conventional Commits
-# since the last tag, then the release (and its tag) is created on this commit.
+# since the last tag. CHANGELOG.md is committed to main first; the release tag
+# then points at that commit.
 on:
   workflow_dispatch:
 
@@ -45,6 +46,15 @@ jobs:
           echo "VERSION=${next}" >> "$GITHUB_ENV"
           git-cliff --unreleased --tag "$next" --strip all > "$RUNNER_TEMP/notes.md"
 
+      - name: Commit changelog
+        run: |
+          git-cliff --tag "$VERSION" --output CHANGELOG.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git commit -m "chore(release): ${VERSION}"
+          git push origin HEAD:main
+
       - run: go vet ./...
       - run: go test ./...
       - run: go build -ldflags "-s -w -X main.version=${VERSION}" -o yaddc .
@@ -56,4 +66,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$VERSION" yaddc_*.tar.gz checksums.txt \
-            --target "$GITHUB_SHA" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+            --target "$(git rev-parse HEAD)" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
