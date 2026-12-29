@@ -1,24 +1,69 @@
 name: release
 
+# Manual trigger: git-cliff derives the next version from Conventional Commits
+# since the last tag. CHANGELOG.md is committed to main first; the release tag
+# then points at that commit.
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency: release
+
+env:
+  GIT_CLIFF_VERSION: 2.14.2
+
 jobs:
   release:
-    runs-on: macos-latest
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest # Apple Silicon: IOAVService needs arm64 + cgo
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # git-cliff needs the full history and tags
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+
+      - name: Install git-cliff
+        run: |
+          base="https://github.com/orhun/git-cliff/releases/download/v${GIT_CLIFF_VERSION}"
+          file="git-cliff-${GIT_CLIFF_VERSION}-aarch64-apple-darwin.tar.gz"
+          curl -fsSL -O "${base}/${file}" -O "${base}/${file}.sha512"
+          shasum -a 512 -c "${file}.sha512"
+          tar -xzf "${file}"
+          echo "$PWD/git-cliff-${GIT_CLIFF_VERSION}" >> "$GITHUB_PATH"
+
+      - name: Determine version and notes
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          next=$(git-cliff --bumped-version)
+          if [ "$next" = "$last" ]; then
+            echo "::error::no releasable commits since ${last}: add a feat:/fix: commit first"
+            exit 1
+          fi
+          echo "VERSION=${next}" >> "$GITHUB_ENV"
+          git-cliff --unreleased --tag "$next" --strip all > "$RUNNER_TEMP/notes.md"
+
+      - name: Commit changelog
+        run: |
+          git-cliff --tag "$VERSION" --output CHANGELOG.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git commit -m "chore(release): ${VERSION}"
+          git push origin HEAD:main
+
+      - run: go vet ./...
       - run: go test ./...
-      - run: go build -ldflags "-s -w" -o yaddc .
-      - run: tar -czf "yaddc_${GITHUB_REF_NAME}_darwin_arm64.tar.gz" yaddc README.md
+      - run: go build -ldflags "-s -w -X main.version=${VERSION}" -o yaddc .
+      - run: tar -czf "yaddc_${VERSION}_darwin_arm64.tar.gz" yaddc README.md LICENSE
       - run: shasum -a 256 yaddc_*.tar.gz > checksums.txt
-      - env:
+
+      - name: Create release
+        env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" yaddc_*.tar.gz checksums.txt --generate-notes
+        run: |
+          gh release create "$VERSION" yaddc_*.tar.gz checksums.txt \
+            --target "$(git rev-parse HEAD)" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
