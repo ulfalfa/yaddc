@@ -27,9 +27,9 @@ commands:
   off hard             hard off (monitor may need its power button to wake)
   on                   wake display
 
--d selects a display by number (1-based, see "list"), model name (e.g. U2724DE)
-or config alias. Prefer name/alias: numbers shift when a monitor drops off the bus.
-Required if more than one display is connected.`
+-d selects a display by number (1-based, see "list"), a part of the model name
+(e.g. 27, QW, U40, DE) or config alias. Without -d the first display is used.
+Prefer a name match or alias: numbers shift when a monitor drops off the bus.`
 
 // version is set at release build time via -ldflags "-X main.version=...".
 var version = "dev"
