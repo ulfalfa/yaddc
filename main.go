@@ -11,6 +11,7 @@ import (
 )
 
 const usage = `usage: yaddc [-d DISPLAY] <command>
+       yaddc --version
 
 commands:
   list                 list DDC displays
@@ -30,6 +31,9 @@ commands:
 or config alias. Prefer name/alias: numbers shift when a monitor drops off the bus.
 Required if more than one display is connected.`
 
+// version is set at release build time via -ldflags "-X main.version=...".
+var version = "dev"
+
 var errUsage = errors.New(usage)
 
 func main() {
@@ -43,8 +47,13 @@ func run(args []string) error {
 	fs := flag.NewFlagSet("yaddc", flag.ContinueOnError)
 	fs.Usage = func() {}
 	selected := fs.String("d", "", "display number, model name or alias")
+	showVersion := fs.Bool("version", false, "print version")
 	if err := fs.Parse(args); err != nil {
 		return errUsage
+	}
+	if *showVersion {
+		fmt.Println(version)
+		return nil
 	}
 	rest := fs.Args()
 	if len(rest) == 0 {
