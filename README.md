@@ -1,0 +1,76 @@
+# yaddc
+
+Yet another DDC tool. Control DDC/CI monitors from the macOS command line (Apple Silicon): switch inputs, set brightness and volume, power off, and show the state of all monitors.
+
+Uses the private `IOAVService` API through cgo (same approach as m1ddc). Intel Macs are not supported.
+
+## Install
+
+Download the latest `darwin_arm64` tarball from the Releases page, or build from source:
+
+```
+go build -o yaddc .
+go test ./...
+```
+
+Requires Go and the Xcode command line tools (cgo). CI runs vet, gofmt, tests and build on every push and pull request; pushing a `v*` tag publishes a release.
+
+## Usage
+
+```
+yaddc [-d DISPLAY] <command>
+
+list                  list DDC displays
+status [--json]       all values of all displays (input, brightness, volume, power)
+input list            show input aliases per display
+input get             show current input
+input set <input>     switch input (alias or VCP number, e.g. 25)
+brightness get|set N  brightness (0..max)
+volume get|set N      speaker volume (0..max)
+off                   standby (VCP 0xD6 = 4)
+off hard              hard off (VCP 0xD6 = 5)
+on                    wake display
+config init           create config, or add missing displays to an existing one
+config path           print config path
+```
+
+`-d` takes a display number (1-based, see `list`), a model name (case-insensitive, exact or unique substring, e.g. `U2724DE`) or a config alias. It is required when more than one display is connected. Prefer name or alias: numbers shift when a monitor drops off the bus.
+
+## Config
+
+`$XDG_CONFIG_HOME/yaddc/config.json`, or `~/.config/yaddc/config.json`. `yaddc config init` creates it (mode 0600) and, if it already exists, adds an empty entry for each connected display without touching anything else.
+
+```json
+{
+  "inputs": { "dp1": 15, "dp2": 16, "hdmi1": 17, "hdmi2": 18 },
+  "displays": {
+    "DELL U4025QW": { "alias": "desk", "inputs": { "tb": 25 } }
+  }
+}
+```
+
+- Input aliases resolve in this order: built-in, global `inputs`, per-model `inputs`. Models match the EDID name case-insensitively.
+- Aliases are lowercase, contain no spaces and are not numbers. Display aliases must be unique.
+- Input values are VCP 0x60 values and differ per monitor model (Dell U4025QW: 15 = DP, 25 = Thunderbolt/USB-C, found empirically).
+
+## Status
+
+`yaddc status` prints every connected display with all readable values, similar to `hyprctl monitors`; `--json` emits an array for scripts. A value the monitor does not answer shows as `n/a (reason)`.
+
+```
+Display 1: DELL U4025QW (desk)
+	input:      25 (tb)
+	brightness: 35/100
+	volume:     19/100
+	power:      on
+```
+
+## Caveats
+
+- After `off hard` many monitors stop answering DDC and need their power button; they then disappear from `yaddc list`.
+- Dell monitors repeat the input value in the high byte (0x1919 for 25); yaddc uses the low byte.
+- DDC replies need ~50 ms; reads and writes are retried up to 3 times.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

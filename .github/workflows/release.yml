@@ -1,0 +1,24 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - run: go build -ldflags "-s -w" -o yaddc .
+      - run: tar -czf "yaddc_${GITHUB_REF_NAME}_darwin_arm64.tar.gz" yaddc README.md
+      - run: shasum -a 256 yaddc_*.tar.gz > checksums.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" yaddc_*.tar.gz checksums.txt --generate-notes
