@@ -33,8 +33,8 @@ status [--json]       all values of all displays (input, brightness, volume, pow
 input list            show input aliases per display
 input get             show current input
 input set <input>     switch input (alias or VCP number, e.g. 25)
-brightness get|set N  brightness (0..max)
-volume get|set N      speaker volume (0..max)
+brightness [N]        show brightness, or set it to N (0..max)
+volume [N]            show speaker volume, or set it to N (0..max)
 off                   standby (VCP 0xD6 = 4)
 off hard              hard off (VCP 0xD6 = 5)
 on                    wake display
