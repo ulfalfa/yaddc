@@ -6,7 +6,11 @@ Uses the private `IOAVService` API through cgo (same approach as m1ddc). Intel M
 
 ## Install
 
-Download the latest `darwin_arm64` tarball from the Releases page, or build from source:
+```
+curl -fsSL https://raw.githubusercontent.com/ulfalfa/yaddc/main/install.sh | sh
+```
+
+Installs the latest release to `~/.local/bin` after verifying its checksum. Set `INSTALL_DIR` (e.g. `/opt/homebrew/bin`) to change the target and `YADDC_VERSION` (e.g. `v0.1.0`) to pin a version. Or download the tarball from the Releases page, or build from source:
 
 ```
 go build -o yaddc .
