@@ -16,20 +16,19 @@ const usage = `usage: yaddc [-d DISPLAY] <command>
 commands:
   list                 list DDC displays
   status [--json]      show all values of all displays (input, brightness, volume, power)
-  input get            show current input
+  input [INPUT]        show current input, or switch to INPUT (alias or VCP number, e.g. 25)
   input list           show input aliases per display (built-in + config)
-  input set <input>    switch input (alias or VCP number, e.g. 25)
   config init          create config with an entry per connected display; if it exists, add missing displays
   config path          print config file location
-  brightness get|set N set/show brightness (0..max, usually 0-100)
-  volume get|set N     set/show speaker volume
+  brightness [N]       show brightness, or set it to N (0..max, usually 0-100)
+  volume [N]           show speaker volume, or set it to N
   off                  put display into standby
   off hard             hard off (monitor may need its power button to wake)
   on                   wake display
 
--d selects a display by number (1-based, see "list"), model name (e.g. U2724DE)
-or config alias. Prefer name/alias: numbers shift when a monitor drops off the bus.
-Required if more than one display is connected.`
+-d selects a display by number (1-based, see "list"), a part of the model name
+(e.g. 27, QW, U40, DE) or config alias. Without -d the first display is used.
+Prefer a name match or alias: numbers shift when a monitor drops off the bus.`
 
 // version is set at release build time via -ldflags "-X main.version=...".
 var version = "dev"
@@ -94,14 +93,14 @@ func run(args []string) error {
 		return d.setVCP(vcpPower, mode)
 	case len(rest) == 1 && rest[0] == "on":
 		return d.setVCP(vcpPower, powerOn)
-	case len(rest) == 2 && isLevelControl(rest[0]) && rest[1] == "get":
+	case len(rest) == 1 && isLevelControl(rest[0]):
 		return cmdLevelGet(d, levelControls[rest[0]])
-	case len(rest) == 3 && isLevelControl(rest[0]) && rest[1] == "set":
-		return cmdLevelSet(d, levelControls[rest[0]], rest[2])
-	case len(rest) == 2 && rest[0] == "input" && rest[1] == "get":
+	case len(rest) == 2 && isLevelControl(rest[0]):
+		return cmdLevelSet(d, levelControls[rest[0]], rest[1])
+	case len(rest) == 1 && rest[0] == "input":
 		return cmdInputGet(d, aliasesFor(cfg, d.name))
-	case len(rest) == 3 && rest[0] == "input" && rest[1] == "set":
-		return cmdInputSet(d, rest[2], aliasesFor(cfg, d.name))
+	case len(rest) == 2 && rest[0] == "input":
+		return cmdInputSet(d, rest[1], aliasesFor(cfg, d.name))
 	}
 	return errUsage
 }

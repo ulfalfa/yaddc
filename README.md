@@ -31,10 +31,9 @@ yaddc [-d DISPLAY] <command>
 list                  list DDC displays
 status [--json]       all values of all displays (input, brightness, volume, power)
 input list            show input aliases per display
-input get             show current input
-input set <input>     switch input (alias or VCP number, e.g. 25)
-brightness get|set N  brightness (0..max)
-volume get|set N      speaker volume (0..max)
+input [INPUT]         show current input, or switch to INPUT (alias or VCP number, e.g. 25)
+brightness [N]        show brightness, or set it to N (0..max)
+volume [N]            show speaker volume, or set it to N (0..max)
 off                   standby (VCP 0xD6 = 4)
 off hard              hard off (VCP 0xD6 = 5)
 on                    wake display
@@ -42,7 +41,7 @@ config init           create config, or add missing displays to an existing one
 config path           print config path
 ```
 
-`-d` takes a display number (1-based, see `list`), a model name (case-insensitive, exact or unique substring, e.g. `U2724DE`) or a config alias. It is required when more than one display is connected. Prefer name or alias: numbers shift when a monitor drops off the bus.
+`-d` takes a display number (1-based, see `list`), a part of the model name (case-insensitive, e.g. `27`, `40`, `QW`, `DE`, `U40`) or a config alias. Numbers that are not a valid display number are matched against the name. The vendor word (`DELL`) is only matched if nothing else fits. An ambiguous match is an error. Without `-d` the first display is used. Prefer a name match or alias: numbers shift when a monitor drops off the bus.
 
 ## Config
 

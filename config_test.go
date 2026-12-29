@@ -131,3 +131,9 @@ func TestSyncConfig(t *testing.T) {
 		t.Errorf("second sync: %v, %v", added, err)
 	}
 }
+
+func TestValidateAliasReservedList(t *testing.T) {
+	if err := validateAlias("list", 25); err == nil {
+		t.Error("alias \"list\" is the input list subcommand: want error")
+	}
+}

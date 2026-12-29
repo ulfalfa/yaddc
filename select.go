@@ -9,22 +9,17 @@ import (
 
 var errNoDisplay = errors.New("no external DDC display found: check cable and that the monitor is awake")
 
-// resolveDisplay picks a display by number (1-based), config alias, or model name.
-// Model names match case-insensitively, exactly or as a unique substring ("U2724DE").
+// resolveDisplay picks a display by number (1-based), config alias, or a match on the model name.
+// Without a selection the first display is used. A number that is no valid display number
+// ("27", "40") is matched against the model name like any other text.
 func resolveDisplay(displays []display, cfg config, selected string) (display, error) {
 	if len(displays) == 0 {
 		return display{}, errNoDisplay
 	}
 	if selected == "" {
-		if len(displays) == 1 {
-			return displays[0], nil
-		}
-		return display{}, fmt.Errorf("%d displays found: pick one with -d (number, model name or alias; see \"yaddc list\")", len(displays))
+		return displays[0], nil
 	}
-	if n, err := strconv.Atoi(selected); err == nil {
-		if n < 1 || n > len(displays) {
-			return display{}, fmt.Errorf("display %d does not exist: use a number from 1 to %d", n, len(displays))
-		}
+	if n, err := strconv.Atoi(selected); err == nil && n >= 1 && n <= len(displays) {
 		return displays[n-1], nil
 	}
 	if model, ok := modelForAlias(cfg, selected); ok {
@@ -42,22 +37,27 @@ func modelForAlias(cfg config, alias string) (string, bool) {
 	return "", false
 }
 
+// findByModel matches model against display names in tiers, the first tier with a hit wins:
+// exact name, substring of the name without the vendor word ("DE" finds "DELL U2724DE" but not
+// "DELL U4025QW"), substring of the full name.
 func findByModel(displays []display, model, selected string) (display, error) {
-	var exact, partial []display
-	for _, d := range displays {
-		if !d.named {
-			continue
-		}
-		switch {
-		case strings.EqualFold(d.name, model):
-			exact = append(exact, d)
-		case strings.Contains(strings.ToLower(d.name), strings.ToLower(model)):
-			partial = append(partial, d)
-		}
+	want := strings.ToLower(model)
+	tiers := []func(name string) bool{
+		func(name string) bool { return name == want },
+		func(name string) bool { return strings.Contains(withoutVendor(name), want) },
+		func(name string) bool { return strings.Contains(name, want) },
 	}
-	candidates := exact
-	if len(candidates) == 0 {
-		candidates = partial
+	var candidates []display
+	for _, match := range tiers {
+		candidates = candidates[:0]
+		for _, d := range displays {
+			if d.named && match(strings.ToLower(d.name)) {
+				candidates = append(candidates, d)
+			}
+		}
+		if len(candidates) > 0 {
+			break
+		}
 	}
 	switch len(candidates) {
 	case 1:
@@ -69,5 +69,13 @@ func findByModel(displays []display, model, selected string) (display, error) {
 	for i, d := range candidates {
 		numbers[i] = strconv.Itoa(d.index)
 	}
-	return display{}, fmt.Errorf("%q matches %d displays (%s): use a display number instead", selected, len(candidates), strings.Join(numbers, ", "))
+	return display{}, fmt.Errorf("%q matches %d displays (%s): use a longer match or a display number", selected, len(candidates), strings.Join(numbers, ", "))
+}
+
+// withoutVendor drops the first word of a model name ("dell u2724de" -> "u2724de").
+func withoutVendor(name string) string {
+	if _, rest, found := strings.Cut(name, " "); found {
+		return rest
+	}
+	return name
 }
