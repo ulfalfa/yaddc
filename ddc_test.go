@@ -92,7 +92,7 @@ func TestParseLevel(t *testing.T) {
 	if v, err := parseLevel("40", 100); err != nil || v != 40 {
 		t.Errorf("got %d, %v", v, err)
 	}
-	for _, in := range []string{"101", "-1", "abc", ""} {
+	for _, in := range []string{"101", "-1", "abc", "", "get", "set"} {
 		if _, err := parseLevel(in, 100); err == nil {
 			t.Errorf("%q: want error", in)
 		}

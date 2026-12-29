@@ -100,6 +100,9 @@ func validateAlias(name string, value uint16) error {
 	if err := validateName("alias", name); err != nil {
 		return err
 	}
+	if name == "list" {
+		return fmt.Errorf("alias %q is reserved for \"yaddc input list\": pick another name", name)
+	}
 	if value > 0xFF {
 		return fmt.Errorf("alias %q: input value %d out of range 0-255", name, value)
 	}
