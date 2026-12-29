@@ -16,9 +16,8 @@ const usage = `usage: yaddc [-d DISPLAY] <command>
 commands:
   list                 list DDC displays
   status [--json]      show all values of all displays (input, brightness, volume, power)
-  input get            show current input
+  input [INPUT]        show current input, or switch to INPUT (alias or VCP number, e.g. 25)
   input list           show input aliases per display (built-in + config)
-  input set <input>    switch input (alias or VCP number, e.g. 25)
   config init          create config with an entry per connected display; if it exists, add missing displays
   config path          print config file location
   brightness [N]       show brightness, or set it to N (0..max, usually 0-100)
@@ -98,10 +97,10 @@ func run(args []string) error {
 		return cmdLevelGet(d, levelControls[rest[0]])
 	case len(rest) == 2 && isLevelControl(rest[0]):
 		return cmdLevelSet(d, levelControls[rest[0]], rest[1])
-	case len(rest) == 2 && rest[0] == "input" && rest[1] == "get":
+	case len(rest) == 1 && rest[0] == "input":
 		return cmdInputGet(d, aliasesFor(cfg, d.name))
-	case len(rest) == 3 && rest[0] == "input" && rest[1] == "set":
-		return cmdInputSet(d, rest[2], aliasesFor(cfg, d.name))
+	case len(rest) == 2 && rest[0] == "input":
+		return cmdInputSet(d, rest[1], aliasesFor(cfg, d.name))
 	}
 	return errUsage
 }
